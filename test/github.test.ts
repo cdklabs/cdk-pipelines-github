@@ -3,9 +3,10 @@ import { join } from 'path';
 import { Stack, Stage } from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { ShellStep } from 'aws-cdk-lib/pipelines';
+import * as YAML from 'yaml';
 import { GitHubExampleApp } from './example-app';
 import { TestApp, withTemporaryDirectory } from './testutil';
-import { AwsCredentials, GitHubActionStep, GitHubStage, GitHubWorkflow, JobPermission, JsonPatch, Runner } from '../src';
+import { AwsCredentials, FileAssetJobSettings, GitHubActionStep, GitHubStage, GitHubWorkflow, JobPermission, JsonPatch, Runner } from '../src';
 
 const fixtures = join(__dirname, 'fixtures');
 
@@ -699,3 +700,67 @@ test('pipeline with cdkAssetVersion override', () => {
     expect(readFileSync(github.workflowPath, 'utf-8')).toMatchSnapshot();
   });
 });
+describe('file asset job settings', () => {
+  test('with setup job steps', () => {
+    withTemporaryDirectory((dir) => {
+      const pipeline = createFileAssetGithubWorkflow(dir, {
+        setupSteps: [
+          {
+            name: 'Configure npm registry',
+            run: 'npm config set registry https://registry.example.com',
+          },
+        ],
+      });
+
+      const workflow = YAML.parse(readFileSync(pipeline.workflowPath, 'utf-8'));
+      const stepNames = workflow.jobs['Assets-FileAsset1'].steps.map((step: any) => step.name);
+      expect(stepNames.indexOf('Configure npm registry')).toBeGreaterThan(-1);
+      expect(stepNames.indexOf('Configure npm registry')).toEqual(stepNames.indexOf('Install') - 1);
+    });
+  });
+
+  test('with permissions', () => {
+    withTemporaryDirectory((dir) => {
+      const pipeline = createFileAssetGithubWorkflow(dir, {
+        permissions: {
+          packages: JobPermission.READ,
+        },
+      });
+
+      const workflow = YAML.parse(readFileSync(pipeline.workflowPath, 'utf-8'));
+      expect(workflow.jobs['Assets-FileAsset1'].permissions).toEqual({
+        'contents': 'read',
+        'id-token': 'none',
+        'packages': 'read',
+      });
+    });
+  });
+});
+
+function createFileAssetGithubWorkflow(dir: string, fileAssetJobSettings: FileAssetJobSettings) {
+  const pipeline = new GitHubWorkflow(app, 'Pipeline', {
+    workflowPath: `${dir}/.github/workflows/deploy.yml`,
+    synth: new ShellStep('Build', {
+      commands: [],
+    }),
+    fileAssetJobSettings,
+  });
+
+  const stage = new Stage(app, 'MyStack', {
+    env: { account: '111111111111', region: 'us-east-1' },
+  });
+
+  const stack = new Stack(stage, 'MyStack');
+
+  new lambda.Function(stack, 'Function', {
+    code: lambda.Code.fromAsset(fixtures),
+    handler: 'index.handler',
+    runtime: lambda.Runtime.NODEJS_14_X,
+  });
+
+  pipeline.addStage(stage);
+
+  app.synth();
+
+  return pipeline;
+}
