@@ -39,6 +39,25 @@ export interface DockerAssetJobSettings {
 }
 
 /**
+ * Job level settings applied to all file asset publishing jobs in the workflow.
+ */
+export interface FileAssetJobSettings {
+  /**
+   * GitHub workflow steps to execute before installing cdk-assets and publishing the files.
+   *
+   * @default []
+   */
+  readonly setupSteps?: github.JobStep[];
+
+  /**
+   * Additional permissions to grant to the file asset publishing job.
+   *
+   * @default - no additional permissions
+   */
+  readonly permissions?: github.JobPermissions;
+}
+
+/**
  * Job level settings applied to all jobs in the workflow.
  */
 export interface JobSettings {
@@ -189,6 +208,13 @@ export interface GitHubWorkflowProps extends PipelineBaseProps {
    * @default - no additional settings
    */
   readonly dockerAssetJobSettings?: DockerAssetJobSettings;
+
+  /**
+   * Job level settings applied to all file asset publishing jobs in the workflow.
+   *
+   * @default - no additional settings
+   */
+  readonly fileAssetJobSettings?: FileAssetJobSettings;
 }
 
 /**
@@ -222,6 +248,7 @@ export class GitHubWorkflow extends PipelineBase {
   > = {};
   private readonly jobSettings?: JobSettings;
   private dockerAssetJobSettings?: DockerAssetJobSettings;
+  private readonly fileAssetJobSettings?: FileAssetJobSettings;
   // in order to keep track of if this pipeline has been built so we can
   // catch later calls to addWave() or addStage()
   private builtGH = false;
@@ -236,6 +263,7 @@ export class GitHubWorkflow extends PipelineBase {
     this.postBuildSteps = props.postBuildSteps ?? [];
     this.jobSettings = props.jobSettings;
     this.dockerAssetJobSettings = props.dockerAssetJobSettings;
+    this.fileAssetJobSettings = props.fileAssetJobSettings;
 
     this.awsCredentials = this.getAwsCredentials(props);
 
@@ -542,6 +570,7 @@ export class GitHubWorkflow extends PipelineBase {
     const cdkoutDir = options.assemblyDir;
     const jobId = node.uniqueId;
     const { assetId, assetManifestPath } = assets[0];
+    const preInstallSteps: github.JobStep[] = [];
     const preBuildSteps: github.JobStep[] = [];
     let permissions: github.JobPermissions = {
       contents: github.JobPermission.READ,
@@ -563,6 +592,17 @@ export class GitHubWorkflow extends PipelineBase {
       permissions = {
         ...permissions,
         ...this.dockerAssetJobSettings?.permissions,
+      };
+    }
+
+    if (node.uniqueId.includes('FileAsset')) {
+      if (this.fileAssetJobSettings?.setupSteps) {
+        preInstallSteps.push(...this.fileAssetJobSettings.setupSteps);
+      }
+
+      permissions = {
+        ...permissions,
+        ...this.fileAssetJobSettings?.permissions,
       };
     }
 
@@ -599,6 +639,7 @@ export class GitHubWorkflow extends PipelineBase {
         },
         steps: [
           ...this.stepsToDownloadAssembly(cdkoutDir),
+          ...preInstallSteps,
           {
             name: 'Install',
             run: `npm install --no-save cdk-assets${installSuffix}`,
