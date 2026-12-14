@@ -1518,6 +1518,53 @@ The key of the GitHub Secret containing your registry username.
 
 ---
 
+### FileAssetJobSettings <a name="FileAssetJobSettings" id="cdk-pipelines-github.FileAssetJobSettings"></a>
+
+Job level settings applied to all file asset publishing jobs in the workflow.
+
+#### Initializer <a name="Initializer" id="cdk-pipelines-github.FileAssetJobSettings.Initializer"></a>
+
+```typescript
+import { FileAssetJobSettings } from 'cdk-pipelines-github'
+
+const fileAssetJobSettings: FileAssetJobSettings = { ... }
+```
+
+#### Properties <a name="Properties" id="Properties"></a>
+
+| **Name** | **Type** | **Description** |
+| --- | --- | --- |
+| <code><a href="#cdk-pipelines-github.FileAssetJobSettings.property.permissions">permissions</a></code> | <code><a href="#cdk-pipelines-github.JobPermissions">JobPermissions</a></code> | Additional permissions to grant to the file asset publishing job. |
+| <code><a href="#cdk-pipelines-github.FileAssetJobSettings.property.setupSteps">setupSteps</a></code> | <code><a href="#cdk-pipelines-github.JobStep">JobStep</a>[]</code> | GitHub workflow steps to execute before installing cdk-assets and publishing the files. |
+
+---
+
+##### `permissions`<sup>Optional</sup> <a name="permissions" id="cdk-pipelines-github.FileAssetJobSettings.property.permissions"></a>
+
+```typescript
+public readonly permissions: JobPermissions;
+```
+
+- *Type:* <a href="#cdk-pipelines-github.JobPermissions">JobPermissions</a>
+- *Default:* no additional permissions
+
+Additional permissions to grant to the file asset publishing job.
+
+---
+
+##### `setupSteps`<sup>Optional</sup> <a name="setupSteps" id="cdk-pipelines-github.FileAssetJobSettings.property.setupSteps"></a>
+
+```typescript
+public readonly setupSteps: JobStep[];
+```
+
+- *Type:* <a href="#cdk-pipelines-github.JobStep">JobStep</a>[]
+- *Default:* []
+
+GitHub workflow steps to execute before installing cdk-assets and publishing the files.
+
+---
+
 ### ForkOptions <a name="ForkOptions" id="cdk-pipelines-github.ForkOptions"></a>
 
 The Fork event accepts no options.
@@ -2098,6 +2145,7 @@ const gitHubWorkflowProps: GitHubWorkflowProps = { ... }
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.concurrency">concurrency</a></code> | <code><a href="#cdk-pipelines-github.ConcurrencyOptions">ConcurrencyOptions</a></code> | GitHub workflow concurrency. |
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.dockerAssetJobSettings">dockerAssetJobSettings</a></code> | <code><a href="#cdk-pipelines-github.DockerAssetJobSettings">DockerAssetJobSettings</a></code> | Job level settings applied to all docker asset publishing jobs in the workflow. |
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.dockerCredentials">dockerCredentials</a></code> | <code><a href="#cdk-pipelines-github.DockerCredential">DockerCredential</a>[]</code> | The Docker Credentials to use to login. |
+| <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.fileAssetJobSettings">fileAssetJobSettings</a></code> | <code><a href="#cdk-pipelines-github.FileAssetJobSettings">FileAssetJobSettings</a></code> | Job level settings applied to all file asset publishing jobs in the workflow. |
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.gitHubActionRoleArn">gitHubActionRoleArn</a></code> | <code>string</code> | A role that utilizes the GitHub OIDC Identity Provider in your AWS account. |
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.jobSettings">jobSettings</a></code> | <code><a href="#cdk-pipelines-github.JobSettings">JobSettings</a></code> | Job level settings that will be applied to all jobs in the workflow, including synth and asset deploy jobs. |
 | <code><a href="#cdk-pipelines-github.GitHubWorkflowProps.property.postBuildSteps">postBuildSteps</a></code> | <code><a href="#cdk-pipelines-github.JobStep">JobStep</a>[]</code> | GitHub workflow steps to execute after build. |
@@ -2221,6 +2269,19 @@ The Docker Credentials to use to login.
 
 If you set this variable,
 you will be logged in to docker when you upload Docker Assets.
+
+---
+
+##### `fileAssetJobSettings`<sup>Optional</sup> <a name="fileAssetJobSettings" id="cdk-pipelines-github.GitHubWorkflowProps.property.fileAssetJobSettings"></a>
+
+```typescript
+public readonly fileAssetJobSettings: FileAssetJobSettings;
+```
+
+- *Type:* <a href="#cdk-pipelines-github.FileAssetJobSettings">FileAssetJobSettings</a>
+- *Default:* no additional settings
+
+Job level settings applied to all file asset publishing jobs in the workflow.
 
 ---
 

@@ -44,6 +44,7 @@ Workflows.
       - [Manual Approval Step](#manual-approval-step)
     - [Pipeline YAML Comments](#pipeline-yaml-comments)
     - [Common Configuration for Docker Asset Publishing Steps](#common-configuration-for-docker-asset-publishing-steps)
+    - [Common Configuration for File Asset Publishing Steps](#common-configuration-for-file-asset-publishing-steps)
     - [Workflow Concurrency](#workflow-concurrency)
   - [AWS China partition support](#aws-china-partition-support)
   - [Tutorial](#tutorial)
@@ -642,6 +643,45 @@ const pipeline = new GitHubWorkflow(app, 'Pipeline', {
       {
         name: 'Setup Docker buildx',
         uses: 'docker/setup-buildx-action@v3',
+      },
+    ],
+  },
+  awsCreds: AwsCredentials.fromOpenIdConnect({
+    gitHubActionRoleArn: 'arn:aws:iam::<account-id>:role/GitHubActionRole',
+  }),
+});
+
+app.synth();
+```
+
+### Common Configuration for File Asset Publishing Steps
+
+You can provide common job configuration for all of the file asset publishing
+jobs using the `fileAssetJobSettings` property. You can use this to:
+
+- Set additional `permissions` at the job level
+- Run additional steps prior to installing `cdk-assets` and publishing the files
+
+Below is an example of configuring an additional `setupSteps` step which sets
+the npm registry that `cdk-assets` is installed from.
+
+```ts
+import { ShellStep } from 'aws-cdk-lib/pipelines';
+
+const app = new App();
+
+const pipeline = new GitHubWorkflow(app, 'Pipeline', {
+  synth: new ShellStep('Build', {
+    commands: [
+      'yarn install',
+      'yarn build',
+    ],
+  }),
+  fileAssetJobSettings: {
+    setupSteps: [
+      {
+        name: 'Configure npm registry',
+        run: 'npm config set registry https://registry.example.com/',
       },
     ],
   },
